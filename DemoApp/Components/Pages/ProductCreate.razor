@@ -1,0 +1,149 @@
+@page "/products/create"
+@page "/products/edit/{id:int}"
+@using DemoApp.Models
+@using Exchange56.EntityFrameworkCore.EventSource
+@using Microsoft.EntityFrameworkCore
+@inject IDbContextFactory<DemoDbContext> DbContextFactory
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<PageTitle>@(product?.Id == 0 ? "Create Product" : "Edit Product")</PageTitle>
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-6">
+            <h1>@(product?.Id == 0 ? "Create Product" : "Edit Product")</h1>
+
+            @if (product == null)
+            {
+                <p><em>Loading...</em></p>
+            }
+            else
+            {
+                <form @onsubmit="HandleSubmit">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Product Name</label>
+                        <input type="text" class="form-control" id="name" @bind="product.Name" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description</label>
+                        <textarea class="form-control" id="description" @bind="product.Description" rows="3"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="price" class="form-label">Price</label>
+                        <input type="number" class="form-control" id="price" @bind="product.Price" step="0.01" min="0" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="stockQuantity" class="form-label">Stock Quantity</label>
+                        <input type="number" class="form-control" id="stockQuantity" @bind="product.StockQuantity" min="0" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <button type="submit" class="btn btn-primary">
+                            @(product.Id == 0 ? "Create" : "Update") Product
+                        </button>
+                        <a href="/products" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            }
+
+            @if (!string.IsNullOrEmpty(message))
+            {
+                <div class="alert @messageClass">
+                    @message
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Product? product;
+    private string message = string.Empty;
+    private string messageClass = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Id > 0)
+        {
+            // Edit mode
+            await LoadProduct(Id);
+        }
+        else
+        {
+            // Create mode
+            product = new Product { Id = 0 };
+        }
+    }
+
+    private async Task LoadProduct(int id)
+    {
+        try
+        {
+            using var context = DbContextFactory.CreateDbContext();
+            product = await context.Products.FindAsync(id);
+            if (product == null)
+            {
+                message = "Product not found.";
+                messageClass = "alert-warning";
+            }
+        }
+        catch (Exception ex)
+        {
+            message = $"Error loading product: {ex.Message}";
+            messageClass = "alert-danger";
+        }
+    }
+
+    private async Task HandleSubmit()
+    {
+        if (product == null)
+            return;
+
+        try
+        {
+            using var context = DbContextFactory.CreateDbContext();
+
+            if (product.Id == 0)
+            {
+                // Create new product
+                context.Products.Add(product);
+                await context.SaveChangesAsync();
+                message = "Product created successfully!";
+                messageClass = "alert-success";
+            }
+            else
+            {
+                // Update existing product
+                var existingProduct = await context.Products.FindAsync(product.Id);
+                if (existingProduct != null)
+                {
+                    existingProduct.Name = product.Name;
+                    existingProduct.Description = product.Description;
+                    existingProduct.Price = product.Price;
+                    existingProduct.StockQuantity = product.StockQuantity;
+
+                    context.Products.Update(existingProduct);
+                    await context.SaveChangesAsync();
+                    message = "Product updated successfully!";
+                    messageClass = "alert-success";
+                }
+            }
+
+            // Redirect after successful save
+            await Task.Delay(1000);
+            Navigation.NavigateTo("/products");
+        }
+        catch (Exception ex)
+        {
+            message = $"Error saving product: {ex.Message}";
+            messageClass = "alert-danger";
+        }
+    }
+}

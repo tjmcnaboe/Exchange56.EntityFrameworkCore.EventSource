@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="Azure.Messaging.ServiceBus" Version="7.20.2" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.10" />
+		<PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.10" />
+	</ItemGroup>
+	<ItemGroup>
+	  <ProjectReference Include="..\Exchange56.EntityFrameworkCore.EventSource.Interfaces\Exchange56.EntityFrameworkCore.EventSource.Interfaces.csproj" />
+	</ItemGroup>
+</Project>

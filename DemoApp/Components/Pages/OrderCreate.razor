@@ -1,0 +1,161 @@
+@page "/orders/create"
+@page "/orders/edit/{id:int}"
+@using DemoApp.Models
+@using Exchange56.EntityFrameworkCore.EventSource
+@using Microsoft.EntityFrameworkCore
+@inject IDbContextFactory<DemoDbContext> DbContextFactory
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<PageTitle>@(order?.Id == 0 ? "Create Order" : "Edit Order")</PageTitle>
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-6">
+            <h1>@(order?.Id == 0 ? "Create Order" : "Edit Order")</h1>
+
+            @if (order == null || products == null)
+            {
+                <p><em>Loading...</em></p>
+            }
+            else
+            {
+                <form @onsubmit="HandleSubmit">
+
+
+                    <div class="mb-3">
+                        <label for="orderDate" class="form-label">Order Date</label>
+                        <input type="date" class="form-control" id="orderDate" @bind="order.OrderDate" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="product" class="form-label">Product</label>
+                        <select class="form-control" id="product" @onchange="OnProductChanged" required>
+                            <option value="0">-- Select Product --</option>
+                            @foreach (var product in products)
+                            {
+                                <option value="@product.Id" selected="@(order.ProductId == product.Id)">
+                                    @product.Name - $@product.Price.ToString("F2")
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="quantity" class="form-label">Quantity</label>
+                        <input type="number" class="form-control" id="quantity" @onchange="OnQuantityChanged" value="@order.Quantity" min="1" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="totalAmount" class="form-label">Total Amount</label>
+                        <input type="number" class="form-control" id="totalAmount" @bind="order.TotalAmount" step="0.01" min="0" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="status" class="form-label">Status</label>
+                        <select class="form-control" id="status" @bind="order.Status" required>
+                            <option value="Pending">Pending</option>
+                            <option value="Confirmed">Confirmed</option>
+                            <option value="Shipped">Shipped</option>
+                            <option value="Delivered">Delivered</option>
+                            <option value="Cancelled">Cancelled</option>
+                        </select>
+                    </div>
+
+                    <div class="d-grid gap-2 d-sm-flex">
+                        <button type="submit" class="btn btn-primary">Save</button>
+                        <a href="/orders" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public int? Id { get; set; }
+
+    private Order? order;
+    private List<Product>? products;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Load products
+        using var context = DbContextFactory.CreateDbContext();
+        products = context.Set<Product>().ToList();
+
+        if (Id.HasValue && Id.Value > 0)
+        {
+            // Edit mode
+            order = context.Set<Order>().FirstOrDefault(o => o.Id == Id.Value);
+            if (order == null)
+            {
+                Navigation.NavigateTo("/orders");
+                return;
+            }
+        }
+        else
+        {
+            // Create mode
+          //  var maxId = context.Set<Order>().Max(o => (int?)o.Id) ?? 0;
+            order = new Order 
+            { 
+             //   Id = maxId + 1,
+                OrderDate = DateTime.Today,
+                Status = "Pending",
+               // OrderNumber = $"ORD-{maxId + 1:D6}"
+            };
+        }
+    }
+
+    private void OnProductChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int productId))
+        {
+            order.ProductId = productId;
+            CalculateTotalAmount();
+        }
+    }
+
+    private void OnQuantityChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int quantity))
+        {
+            order.Quantity = quantity;
+            CalculateTotalAmount();
+        }
+    }
+
+    private void CalculateTotalAmount()
+    {
+        if (order != null && order.ProductId > 0 && order.Quantity > 0)
+        {
+            var selectedProduct = products?.FirstOrDefault(p => p.Id == order.ProductId);
+            if (selectedProduct != null)
+            {
+                order.TotalAmount = selectedProduct.Price * order.Quantity;
+            }
+        }
+    }
+
+    private async Task HandleSubmit()
+    {
+        using var context = DbContextFactory.CreateDbContext();
+
+        if (order!.Id <= 0)
+        {
+            // Get the next ID
+            var maxId = context.Set<Order>().Max(o => (int?)o.Id) ?? 0;
+            order.Id = maxId + 1;
+            context.Set<Order>().Add(order);
+        }
+        else
+        {
+            context.Set<Order>().Update(order);
+        }
+
+        await context.SaveChangesAsync();
+        Navigation.NavigateTo("/orders");
+    }
+}

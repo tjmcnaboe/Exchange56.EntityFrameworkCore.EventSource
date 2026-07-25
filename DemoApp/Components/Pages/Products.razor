@@ -1,0 +1,129 @@
+@page "/products"
+@using DemoApp.Models
+@using Exchange56.EntityFrameworkCore.EventSource
+@using Microsoft.EntityFrameworkCore
+@inject IDbContextFactory<DemoDbContext> DbContextFactory
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<PageTitle>Products</PageTitle>
+
+<div class="container mt-4">
+    <div class="row mb-4">
+        <div class="col">
+            <h1>Products</h1>
+        </div>
+        <div class="col-auto">
+            <a href="/products/create" class="btn btn-primary">Create Product</a>
+        </div>
+    </div>
+
+    @if (products == null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else if (products.Count == 0)
+    {
+        <div class="alert alert-info">No products found. <a href="/products/create">Create one</a></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Description</th>
+                        <th>Price</th>
+                        <th>Stock Quantity</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var product in products)
+                    {
+                        <tr>
+                            <td>@product.Id</td>
+                            <td>@product.Name</td>
+                            <td>@product.Description</td>
+                            <td>$@product.Price.ToString("F2")</td>
+                            <td>@product.StockQuantity</td>
+                            <td>
+                                <a href="/products/edit/@product.Id" class="btn btn-sm btn-warning">Edit</a>
+                                <button class="btn btn-sm btn-danger" @onclick="() => DeleteProduct(product.Id)">Delete</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="alert @messageClass mt-3">
+            @message
+        </div>
+    }
+</div>
+
+@code {
+    private List<Product>? products;
+    private string message = string.Empty;
+    private string messageClass = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProducts();
+    }
+
+    private async Task LoadProducts()
+    {
+        try
+        {
+            using var context = DbContextFactory.CreateDbContext();
+            products = await context.Products.ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            message = $"Error loading products: {ex.Message}";
+            messageClass = "alert-danger";
+        }
+    }
+
+    private async Task DeleteProduct(int id)
+    {
+        if (!await ConfirmDelete())
+            return;
+
+        try
+        {
+            using var context = DbContextFactory.CreateDbContext();
+            var product = await context.Products.FindAsync(id);
+            if (product != null)
+            {
+                context.Products.Remove(product);
+                await context.SaveChangesAsync();
+                message = "Product deleted successfully.";
+                messageClass = "alert-success";
+                await LoadProducts();
+            }
+            else
+            {
+                message = "Product not found.";
+                messageClass = "alert-warning";
+            }
+        }
+        catch (Exception ex)
+        {
+            message = $"Error deleting product: {ex.Message}";
+            messageClass = "alert-danger";
+        }
+    }
+
+    private async Task<bool> ConfirmDelete()
+    {
+        return await Task.FromResult(true); // In a real app, you'd use a modal confirmation
+    }
+}
