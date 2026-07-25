@@ -4,6 +4,15 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <PackageId>Exchange56.EntityFrameworkCore.EventSource</PackageId>
+    <Version>1.0.0</Version>
+    <Authors>tjmcnaboe</Authors>
+    <Description>A library for event sourcing with Entity Framework Core</Description>
+    <RepositoryUrl>https://github.com/tjmcnaboe/Exchange56.EntityFrameworkCore.EventSource</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/tjmcnaboe/Exchange56.EntityFrameworkCore.EventSource</PackageProjectUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryType>git</RepositoryType>
   </PropertyGroup>
 	<ItemGroup>
 		<PackageReference Include="Azure.Messaging.ServiceBus" Version="7.20.2" />
